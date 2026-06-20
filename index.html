@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>TachoGuide EU — помощник водителя</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <style>
+    :root{
+      --bg:#08111f;
+      --panel:#111c2f;
+      --panel2:#16243a;
+      --card:#0f1b2d;
+      --text:#eef5ff;
+      --muted:#9fb1c9;
+      --line:rgba(255,255,255,.10);
+      --good:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --blue:#38bdf8;
+      --violet:#a78bfa;
+      --shadow:0 22px 60px rgba(0,0,0,.35);
+      --radius:24px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:radial-gradient(circle at top left,#172b48 0,#08111f 42%,#050914 100%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:100%;}
+    body{padding:14px;}
+    button,input,select{font:inherit}
+    .app{max-width:1040px;margin:0 auto;padding-bottom:80px;}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px;}
+    .brand{display:flex;align-items:center;gap:10px;min-width:0;}
+    .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#38bdf8,#a78bfa);display:grid;place-items:center;color:#06101f;font-weight:900;box-shadow:0 14px 30px rgba(56,189,248,.24);}
+    .brand h1{margin:0;font-size:18px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .brand p{margin:3px 0 0;color:var(--muted);font-size:12px;}
+    .chip{border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:999px;padding:8px 10px;color:var(--muted);font-size:12px;white-space:nowrap;}
+    .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 14px;position:sticky;top:0;z-index:10;background:linear-gradient(180deg,rgba(8,17,31,.96),rgba(8,17,31,.72));padding:8px 0;backdrop-filter:blur(10px);}
+    .tab{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--muted);padding:11px 8px;border-radius:16px;font-weight:700;font-size:13px;cursor:pointer;}
+    .tab.active{background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(167,139,250,.20));color:var(--text);border-color:rgba(56,189,248,.36);}
+    .screen{display:none;}
+    .screen.active{display:block;}
+    .hero{border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.035));border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;overflow:hidden;position:relative;}
+    .hero:before{content:"";position:absolute;right:-70px;top:-90px;width:230px;height:230px;background:radial-gradient(circle,rgba(56,189,248,.26),transparent 62%);pointer-events:none;}
+    .statusRow{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:1;}
+    .statusPill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(255,255,255,.07);border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px;}
+    .dot{width:10px;height:10px;border-radius:99px;background:var(--muted);box-shadow:0 0 0 4px rgba(255,255,255,.05)}
+    .dot.good{background:var(--good)} .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)} .dot.blue{background:var(--blue)}
+    .bigTimer{font-size:54px;line-height:1;font-weight:900;letter-spacing:-2px;margin:18px 0 6px;position:relative;z-index:1;}
+    .subTimer{font-size:14px;color:var(--muted);line-height:1.5;position:relative;z-index:1;}
+    .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;position:relative;z-index:1;}
+    .mini{background:rgba(15,27,45,.78);border:1px solid var(--line);border-radius:20px;padding:12px;min-height:94px;}
+    .mini .label{font-size:12px;color:var(--muted);margin-bottom:7px;}
+    .mini .value{font-size:22px;font-weight:900;line-height:1.15;}
+    .mini .hint{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.35;}
+    .actions{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin-top:12px;}
+    .btn{border:0;border-radius:18px;padding:14px 12px;font-weight:900;cursor:pointer;color:var(--text);background:rgba(255,255,255,.08);border:1px solid var(--line);box-shadow:0 14px 30px rgba(0,0,0,.18);}
+    .btn.primary{background:linear-gradient(135deg,#0ea5e9,#7c3aed);border-color:rgba(255,255,255,.18);}
+    .btn.good{background:linear-gradient(135deg,#16a34a,#22c55e);color:#06110a;}
+    .btn.warn{background:linear-gradient(135deg,#f59e0b,#f97316);color:#1d1000;}
+    .btn.bad{background:linear-gradient(135deg,#ef4444,#be123c);}
+    .btn.ghost{background:rgba(255,255,255,.04);color:var(--muted);box-shadow:none;}
+    .btn.small{padding:10px 11px;border-radius:14px;font-size:13px;}
+    .btn:active{transform:translateY(1px)}
+    .panel{border:1px solid var(--line);background:rgba(17,28,47,.82);border-radius:var(--radius);padding:14px;margin-top:12px;box-shadow:0 12px 40px rgba(0,0,0,.18);}
+    .panel h2{font-size:17px;margin:0 0 10px;}
+    .panel h3{font-size:15px;margin:14px 0 8px;color:#dbeafe;}
+    .note{border-left:4px solid var(--blue);background:rgba(56,189,248,.10);padding:12px;border-radius:16px;font-size:14px;line-height:1.5;color:#dcecff;}
+    .note.warn{border-color:var(--warn);background:rgba(245,158,11,.11);color:#fff4d5;}
+    .note.bad{border-color:var(--bad);background:rgba(239,68,68,.12);color:#ffe1e1;}
+    .note.good{border-color:var(--good);background:rgba(34,197,94,.10);color:#dfffe8;}
+    .formGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+    .field{display:flex;flex-direction:column;gap:6px;}
+    .field label{font-size:12px;color:var(--muted);font-weight:700;}
+    input,select{width:100%;background:#0a1424;color:var(--text);border:1px solid var(--line);border-radius:15px;padding:13px 12px;outline:none;}
+    input:focus,select:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,248,.12)}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+    .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+    .card{background:rgba(15,27,45,.74);border:1px solid var(--line);border-radius:20px;padding:13px;}
+    .cardTitle{font-size:13px;color:var(--muted);margin-bottom:7px;font-weight:700;}
+    .cardValue{font-size:24px;font-weight:900;}
+    .cardText{font-size:13px;color:var(--muted);line-height:1.45;margin-top:8px;}
+    .bar{height:11px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid var(--line);margin-top:10px;}
+    .fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#22c55e,#f59e0b,#ef4444);transition:width .25s ease;}
+    .traffic{display:grid;gap:10px;margin-top:10px;}
+    .advice{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:flex-start;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:18px;padding:12px;}
+    .adviceIcon{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;font-weight:900;background:rgba(255,255,255,.08)}
+    .adviceText strong{display:block;margin-bottom:4px;}
+    .adviceText{font-size:14px;line-height:1.45;color:#e8f2ff;}
+    .muted{color:var(--muted)}
+    .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:9px;padding:2px 6px;white-space:nowrap;}
+    .history{display:grid;gap:8px;}
+    .histItem{border:1px solid var(--line);background:rgba(255,255,255,.045);border-radius:16px;padding:10px;font-size:13px;line-height:1.45;color:#d8e6f7;}
+    .ferrySteps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}
+    .step{border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:16px;padding:10px;font-size:12px;color:var(--muted);min-height:72px;}
+    .step.active{border-color:rgba(56,189,248,.65);background:rgba(56,189,248,.12);color:#eaf8ff;}
+    .step.done{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.10);color:#e6ffe9;}
+    .footerNote{font-size:12px;color:var(--muted);line-height:1.45;margin-top:12px;}
+    @media(max-width:760px){
+      body{padding:10px;}
+      .brand h1{font-size:16px}.brand p{display:none}.chip{display:none}
+      .tabs{grid-template-columns:repeat(4,1fr);gap:6px}.tab{font-size:11px;padding:10px 4px;border-radius:13px;}
+      .bigTimer{font-size:44px;}
+      .grid3,.cards,.formGrid{grid-template-columns:1fr;}
+      .actions{grid-template-columns:1fr;}
+      .ferrySteps{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">TG</div>
+        <div>
+          <h1>TachoGuide EU</h1>
+          <p>понятный помощник по тахографу</p>
+        </div>
+      </div>
+      <div class="chip" id="phoneTime">--:--</div>
+    </header>
+
+    <nav class="tabs" aria-label="Разделы">
+      <button class="tab active" data-tab="main">Смена</button>
+      <button class="tab" data-tab="drive">Руль</button>
+      <button class="tab" data-tab="ferry">Паром</button>
+      <button class="tab" data-tab="settings">Настройки</button>
+    </nav>
+
+    <section class="screen active" id="main">
+      <div class="hero">
+        <div class="statusRow">
+          <div class="statusPill"><span class="dot" id="mainDot"></span><span id="mainStatus">Страна закрыта</span></div>
+          <button class="btn small ghost" id="editStartBtn">Ручной старт</button>
+        </div>
+        <div class="bigTimer" id="totalTimer">00:00</div>
+        <div class="subTimer" id="totalSub">Нажми «Открыть страну / начать смену» одновременно с тахографом.</div>
+        <div class="grid3">
+          <div class="mini">
+            <div class="label">A · начало</div>
+            <div class="value" id="startValue">—</div>
+            <div class="hint">момент открытия страны</div>
+          </div>
+          <div class="mini">
+            <div class="label">B · общее время</div>
+            <div class="value" id="elapsedValue">00:00</div>
+            <div class="hint">тикает даже если стоишь</div>
+          </div>
+          <div class="mini">
+            <div class="label">C · крайний конец</div>
+            <div class="value" id="endValue">—</div>
+            <div class="hint" id="endHint">13 ч или 15 ч</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="toggleShiftBtn">Открыть страну / начать смену</button>
+          <button class="btn ghost" id="resetTodayBtn">Сбросить текущую смену</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Что сейчас главное</h2>
+        <div id="mainAdvice" class="traffic"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Лимиты 13 / 15 часов</h2>
+        <div class="cards">
+          <div class="card">
+            <div class="cardTitle">До обычного конца 13:00</div>
+            <div class="cardValue" id="to13">—</div>
+            <div class="bar"><div class="fill" id="bar13"></div></div>
+            <div class="cardText">Если уложился до 13 часов — дальше нужен обычный ежедневный отдых 11 часов.</div>
+          </div>
+          <div class="card">
+            <div class="cardTitle">До продленного конца 15:00</div>
+            <div class="cardValue" id="to15">—</div>
+            <div class="bar"><div class="fill" id="bar15"></div></div>
+            <div class="cardText" id="reducedRestInfo">Продлений 13→15 осталось: 3 из 3.</div>
+          </div>
+        </div>
+        <div class="footerNote">По текущей логике папы: неделя для 13/15 начинается заново после еженедельного отдыха 24+ часов. Если закрыли страну позже 13 часов, но не позже 15 часов, списывается одно продление и нужен отдых не менее 9 часов.</div>
+      </div>
+
+      <div class="panel">
+        <h2>Журнал последних смен</h2>
+        <div class="history" id="historyList"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="drive">
+      <div class="panel">
+        <h2>Ручной ввод значений с тахографа</h2>
+        <div class="note">Это второй вариант: водитель смотрит на тахограф, вводит значения сюда, а приложение объясняет человеческим языком, что происходит и какой риск ближе.</div>
+        <div class="formGrid" style="margin-top:12px">
+          <div class="field">
+            <label>Текущий режим тахографа</label>
+            <select id="tachoMode">
+              <option value="drive">Руль / движение</option>
+              <option value="work">Молотки / другая работа</option>
+              <option value="available">Квадрат / готовность, ожидание</option>
+              <option value="rest">Кровать / отдых, пауза</option>
+              <option value="ferry">Кораблик / паром, поезд</option>
+              <option value="out">Out of scope</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Непрерывное вождение, ЧЧ:ММ</label>
+            <input id="continuousDriving" inputmode="numeric" placeholder="04:12" value="00:00" />
+          </div>
+          <div class="field">
+            <label>Пауза после блока руля, ЧЧ:ММ</label>
+            <input id="breakAfterDriving" inputmode="numeric" placeholder="00:45" value="00:00" />
+          </div>
+          <div class="field">
+            <label>Дневное вождение сегодня, ЧЧ:ММ</label>
+            <input id="dailyDriving" inputmode="numeric" placeholder="08:40" value="00:00" />
+          </div>
+          <div class="field">
+            <label>Продления вождения до 10 ч за календарную неделю</label>
+            <input id="tenHourUsed" type="number" min="0" max="2" value="0" />
+          </div>
+          <div class="field">
+            <label>Недельное вождение, ЧЧ:ММ</label>
+            <input id="weekDriving" inputmode="numeric" placeholder="38:20" value="00:00" />
+          </div>
+          <div class="field">
+            <label>Вождение за две недели, ЧЧ:ММ</label>
+            <input id="twoWeekDriving" inputmode="numeric" placeholder="74:30" value="00:00" />
+          </div>
+          <div class="field">
+            <label>Работа без перерыва, ЧЧ:ММ</label>
+            <input id="workWithoutBreak" inputmode="numeric" placeholder="05:40" value="00:00" />
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="analyzeDriveBtn">Объяснить значения</button>
+          <button class="btn ghost" id="saveDriveBtn">Сохранить ввод</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Перевод тахографа</h2>
+        <div class="traffic" id="driveAdvice"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="ferry">
+      <div class="panel">
+        <h2>Паромная пауза</h2>
+        <div class="note warn">Паром сделан как отдельный сценарий, без юридических тонкостей сверх надиктованного правила: встать в линию можно, если общего времени меньше 12 часов; после закрытия страны нельзя шевелить машину до начала заезда; заезд + съезд суммарно должны уложиться в 1 час; отдых должен набрать 11 часов.</div>
+        <div class="ferrySteps" id="ferrySteps">
+          <div class="step" data-step="line"><strong>1. Линия</strong><br>встал в линию, закрыл страну, стоишь</div>
+          <div class="step" data-step="load"><strong>2. Заезд</strong><br>начал движение на паром, пошел лимит 1 час</div>
+          <div class="step" data-step="ship"><strong>3. Кораблик</strong><br>внутри парома включил кораблик</div>
+          <div class="step" data-step="unload"><strong>4. Съезд</strong><br>паром прибыл, едешь к парковке</div>
+          <div class="step" data-step="park"><strong>5. Достой</strong><br>на парковке добираешь отдых до 11 ч</div>
+          <div class="step" data-step="done"><strong>6. Проверка</strong><br>движение ≤ 1 ч, отдых ≥ 11 ч</div>
+        </div>
+        <div class="cards" style="margin-top:12px">
+          <div class="card">
+            <div class="cardTitle">Фаза парома</div>
+            <div class="cardValue" id="ferryPhaseText">не начата</div>
+            <div class="cardText" id="ferryHint">Сначала встань в линию.</div>
+          </div>
+          <div class="card">
+            <div class="cardTitle">Заезд + съезд</div>
+            <div class="cardValue" id="ferryMoveTime">00:00</div>
+            <div class="cardText">Лимит по надиктовке: не больше 1 часа суммарного движения.</div>
+          </div>
+          <div class="card">
+            <div class="cardTitle">Накопленный отдых</div>
+            <div class="cardValue" id="ferryRestTime">00:00</div>
+            <div class="cardText">Цель: не меньше 11 часов общей паромной паузы.</div>
+          </div>
+          <div class="card">
+            <div class="cardTitle">Сколько достоять</div>
+            <div class="cardValue" id="ferryNeedRest">11:00</div>
+            <div class="cardText">Если меньше 11 часов — программа попросит не ехать.</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="ferryNextBtn">Паром: следующий шаг</button>
+          <button class="btn ghost" id="ferryResetBtn">Сбросить паром</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Подсказка по парому</h2>
+        <div class="traffic" id="ferryAdvice"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="settings">
+      <div class="panel">
+        <h2>Настройки недели и лимитов</h2>
+        <div class="formGrid">
+          <div class="field">
+            <label>Продления 13→15 уже использованы</label>
+            <input id="reducedUsed" type="number" min="0" max="3" value="0" />
+          </div>
+          <div class="field">
+            <label>Дата/время последнего недельного отдыха 24+ ч</label>
+            <input id="weekStartManual" type="datetime-local" />
+          </div>
+          <div class="field">
+            <label>Последний недельный отдых</label>
+            <select id="lastWeeklyRestType">
+              <option value="regular">45+ часов, полный</option>
+              <option value="reduced">24+ часов, сокращенный</option>
+              <option value="unknown">не знаю</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Язык подсказок</label>
+            <select id="languageMode">
+              <option value="simple">простым водительским языком</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn good" id="newWeekBtn">Я сделал недельный отдых 24+ ч / открыть новую неделю</button>
+          <button class="btn primary" id="saveSettingsBtn">Сохранить настройки</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>База режимов тахографа</h2>
+        <div class="traffic">
+          <div class="advice"><div class="adviceIcon">▶</div><div class="adviceText"><strong>Руль / движение</strong>Тахограф обычно видит сам, когда машина едет. В приложении это значение вводится вручную для объяснения лимитов.</div></div>
+          <div class="advice"><div class="adviceIcon">⚒</div><div class="adviceText"><strong>Молотки / другая работа</strong>Погрузка, документы, обслуживание, рабочие действия. Общее время смены всё равно тикает.</div></div>
+          <div class="advice"><div class="adviceIcon">▢</div><div class="adviceText"><strong>Квадрат / готовность</strong>Ожидание, когда водитель доступен, но не выполняет активную работу. Общее время смены всё равно тикает.</div></div>
+          <div class="advice"><div class="adviceIcon">▰</div><div class="adviceText"><strong>Кровать / отдых</strong>Пауза или отдых. Внутри открытой смены общее время не останавливается, поэтому оно главнее.</div></div>
+          <div class="advice"><div class="adviceIcon">⛴</div><div class="adviceText"><strong>Кораблик / паром</strong>Специальный сценарий: машина перемещается вместе с паромом, но водитель не рулит. В приложении вынесено отдельным разделом.</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Технически</h2>
+        <div class="note good">Приложение считает время от часов телефона. Интернет для таймеров не нужен. Данные сохраняются в памяти браузера телефона.</div>
+        <div class="actions">
+          <button class="btn bad" id="clearAllBtn">Полный сброс данных</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(function(){
+  const H = 3600000;
+  const M = 60000;
+  const LIMITS = {
+    total13: 13*H,
+    total15: 15*H,
+    lineMax: 12*H,
+    continuousDriving: 4.5*H,
+    driveBreak: 45*M,
+    dailyDrive: 9*H,
+    dailyDriveExtended: 10*H,
+    weekDrive: 56*H,
+    twoWeekDrive: 90*H,
+    workNoBreak: 6*H,
+    ferryMove: 1*H,
+    ferryRest: 11*H
+  };
+  const DEFAULT = {
+    shiftActive:false,
+    shiftStart:null,
+    shiftEnd:null,
+    reducedUsed:0,
+    weekStart:null,
+    lastWeeklyRestType:'unknown',
+    history:[],
+    drive:{mode:'drive',continuous:'00:00',breakAfter:'00:00',daily:'00:00',tenUsed:0,week:'00:00',twoWeek:'00:00',workNoBreak:'00:00'},
+    ferry:{phase:'none', lineStart:null, loadStart:null, loadEnd:null, shipStart:null, shipEnd:null, unloadStart:null, unloadEnd:null, parkStart:null, doneAt:null, extraMoveMs:0, extraRestMs:0}
+  };
+  let state = loadState();
+  let lastWarnKey = '';
+
+  const $ = (id)=>document.getElementById(id);
+
+  function loadState(){
+    try { return Object.assign({}, DEFAULT, JSON.parse(localStorage.getItem('tachoguide_eu_v3')||'{}')); }
+    catch(e){ return structuredClone(DEFAULT); }
+  }
+  function save(){ localStorage.setItem('tachoguide_eu_v3', JSON.stringify(state)); }
+  function now(){ return Date.now(); }
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function fmtClock(ts){ if(!ts) return '—'; const d=new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+  function fmtDateTimeLocal(ts){ if(!ts) return ''; const d=new Date(ts); const off=d.getTimezoneOffset(); const local=new Date(d.getTime()-off*60000); return local.toISOString().slice(0,16); }
+  function fromDateTimeLocal(v){ if(!v) return null; const t=new Date(v).getTime(); return isNaN(t)?null:t; }
+  function fmtDuration(ms, withSec=false){
+    ms = Math.max(0, Math.floor(ms));
+    const sign = ms < 0 ? '-' : '';
+    const totalSec = Math.floor(ms/1000);
+    const h = Math.floor(totalSec/3600);
+    const m = Math.floor((totalSec%3600)/60);
+    const s = totalSec%60;
+    return withSec ? `${sign}${pad(h)}:${pad(m)}:${pad(s)}` : `${sign}${pad(h)}:${pad(m)}`;
+  }
+  function fmtRemaining(ms){
+    if(ms < 0) return 'просрочено ' + fmtDuration(Math.abs(ms));
+    return fmtDuration(ms);
+  }
+  function parseHHMM(v){
+    if(typeof v !== 'string') return 0;
+    v=v.trim().replace(',',':').replace('.',':');
+    if(!v) return 0;
+    if(/^\d+$/.test(v)) return Number(v)*H;
+    const parts=v.split(':').map(x=>parseInt(x,10));
+    if(parts.some(isNaN)) return 0;
+    return (parts[0]||0)*H + (parts[1]||0)*M;
+  }
+  function normalizeHHMM(v){ return fmtDuration(parseHHMM(v)); }
+  function percent(ms, limit){ return Math.max(0, Math.min(100, (ms/limit)*100)); }
+  function addAdvice(container, type, title, text){
+    const icon = type==='bad'?'!':type==='warn'?'⚠':type==='good'?'✓':'i';
+    const color = type==='bad'?'var(--bad)':type==='warn'?'var(--warn)':type==='good'?'var(--good)':'var(--blue)';
+    const div=document.createElement('div');
+    div.className='advice';
+    div.innerHTML=`<div class="adviceIcon" style="color:${color}">${icon}</div><div class="adviceText"><strong>${title}</strong>${text}</div>`;
+    container.appendChild(div);
+  }
+  function notifyUser(title, body){
+    if(!('Notification' in window)) return;
+    if(Notification.permission === 'granted') new Notification(title, {body});
+  }
+
+  function switchTab(tab){
+    document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+    document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id===tab));
+    updateAll();
+  }
+
+  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+
+  $('toggleShiftBtn').addEventListener('click',()=>{
+    if(!state.shiftActive){
+      state.shiftActive=true; state.shiftStart=now(); state.shiftEnd=null;
+      save(); updateAll();
+      if('Notification' in window && Notification.permission==='default') Notification.requestPermission();
+      return;
+    }
+    closeShift();
+  });
+
+  function closeShift(){
+    const t=now();
+    const elapsed=t-(state.shiftStart||t);
+    let consumed=false;
+    let restNeed='11 часов';
+    let status='обычная смена';
+    if(elapsed > LIMITS.total13){
+      if(elapsed <= LIMITS.total15 && Number(state.reducedUsed||0) < 3){
+        state.reducedUsed = Number(state.reducedUsed||0)+1;
+        consumed=true; restNeed='9 часов'; status='продленная смена 13→15';
+      } else {
+        status='превышение общего времени'; restNeed='проверить вручную';
+      }
+    }
+    state.shiftActive=false; state.shiftEnd=t;
+    state.history = state.history || [];
+    state.history.unshift({start:state.shiftStart,end:t,elapsed,consumed,status,restNeed,created:t});
+    state.history = state.history.slice(0,12);
+    save(); updateAll();
+  }
+
+  $('resetTodayBtn').addEventListener('click',()=>{
+    if(confirm('Сбросить только текущую смену? Журнал и настройки останутся.')){
+      state.shiftActive=false; state.shiftStart=null; state.shiftEnd=null; save(); updateAll();
+    }
+  });
+  $('editStartBtn').addEventListener('click',()=>{
+    const val = prompt('Введи время открытия страны сегодня в формате ЧЧ:ММ. Например 07:20', fmtClock(state.shiftStart||now()));
+    if(!val) return;
+    const m = val.match(/^(\d{1,2})[:.](\d{2})$/);
+    if(!m){ alert('Нужен формат ЧЧ:ММ'); return; }
+    const d=new Date(); d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+    if(d.getTime() > now()+5*M) d.setDate(d.getDate()-1);
+    state.shiftStart=d.getTime(); state.shiftActive=true; state.shiftEnd=null; save(); updateAll();
+  });
+
+  $('analyzeDriveBtn').addEventListener('click',()=>{ readDriveForm(); updateDriveAdvice(); save(); });
+  $('saveDriveBtn').addEventListener('click',()=>{ readDriveForm(); save(); alert('Значения сохранены.'); });
+  ['tachoMode','continuousDriving','breakAfterDriving','dailyDriving','tenHourUsed','weekDriving','twoWeekDriving','workWithoutBreak'].forEach(id=>{
+    $(id).addEventListener('change',()=>{ readDriveForm(); save(); updateDriveAdvice(); });
+  });
+
+  $('newWeekBtn').addEventListener('click',()=>{
+    state.reducedUsed=0; state.weekStart=now();
+    state.lastWeeklyRestType=$('lastWeeklyRestType').value;
+    save(); updateAll();
+  });
+  $('saveSettingsBtn').addEventListener('click',()=>{
+    state.reducedUsed=Math.max(0,Math.min(3,Number($('reducedUsed').value||0)));
+    state.weekStart=fromDateTimeLocal($('weekStartManual').value);
+    state.lastWeeklyRestType=$('lastWeeklyRestType').value;
+    save(); updateAll(); alert('Настройки сохранены.');
+  });
+  $('clearAllBtn').addEventListener('click',()=>{
+    if(confirm('Полностью удалить все данные приложения?')){ localStorage.removeItem('tachoguide_eu_v3'); state=structuredClone(DEFAULT); updateAll(); }
+  });
+
+  $('ferryNextBtn').addEventListener('click',()=>{ ferryNext(); save(); updateAll(); });
+  $('ferryResetBtn').addEventListener('click',()=>{ if(confirm('Сбросить текущий паромный сценарий?')){ state.ferry=structuredClone(DEFAULT.ferry); save(); updateAll(); } });
+
+  function readDriveForm(){
+    state.drive={
+      mode:$('tachoMode').value,
+      continuous:normalizeHHMM($('continuousDriving').value),
+      breakAfter:normalizeHHMM($('breakAfterDriving').value),
+      daily:normalizeHHMM($('dailyDriving').value),
+      tenUsed:Math.max(0,Math.min(2,Number($('tenHourUsed').value||0))),
+      week:normalizeHHMM($('weekDriving').value),
+      twoWeek:normalizeHHMM($('twoWeekDriving').value),
+      workNoBreak:normalizeHHMM($('workWithoutBreak').value)
+    };
+    writeDriveForm();
+  }
+  function writeDriveForm(){
+    const d=state.drive||DEFAULT.drive;
+    $('tachoMode').value=d.mode||'drive';
+    $('continuousDriving').value=d.continuous||'00:00';
+    $('breakAfterDriving').value=d.breakAfter||'00:00';
+    $('dailyDriving').value=d.daily||'00:00';
+    $('tenHourUsed').value=d.tenUsed||0;
+    $('weekDriving').value=d.week||'00:00';
+    $('twoWeekDriving').value=d.twoWeek||'00:00';
+    $('workWithoutBreak').value=d.workNoBreak||'00:00';
+  }
+
+  function getElapsed(){
+    if(!state.shiftStart) return 0;
+    return (state.shiftActive?now():(state.shiftEnd||now())) - state.shiftStart;
+  }
+  function remainingReduced(){ return Math.max(0,3-Number(state.reducedUsed||0)); }
+  function hardEnd(){ return state.shiftStart ? state.shiftStart + (remainingReduced()>0?LIMITS.total15:LIMITS.total13) : null; }
+
+  function updateMain(){
+    const active=state.shiftActive;
+    const elapsed=getElapsed();
+    const rest=remainingReduced();
+    $('mainDot').className='dot '+(active?'good':'');
+    $('mainStatus').textContent=active?'Страна открыта / смена идет':'Страна закрыта';
+    $('toggleShiftBtn').textContent=active?'Закрыть страну / закончить смену':'Открыть страну / начать смену';
+    $('toggleShiftBtn').className='btn '+(active?'warn':'primary');
+    $('totalTimer').textContent=fmtDuration(elapsed, active && elapsed<10*H);
+    $('startValue').textContent=fmtClock(state.shiftStart);
+    $('elapsedValue').textContent=fmtDuration(elapsed);
+    $('endValue').textContent=fmtClock(hardEnd());
+    $('endHint').textContent=rest>0?'есть продление до 15 ч':'только 13 ч';
+    $('totalSub').textContent = active ? 'Общее время идет с момента открытия страны и не останавливается, даже если стоишь.' : 'Нажми кнопку одновременно с открытием страны на тахографе.';
+    const to13 = state.shiftStart ? state.shiftStart+LIMITS.total13-now() : null;
+    const to15 = state.shiftStart ? state.shiftStart+LIMITS.total15-now() : null;
+    $('to13').textContent=state.shiftStart?fmtRemaining(to13):'—';
+    $('to15').textContent=state.shiftStart?(rest>0?fmtRemaining(to15):'нельзя'):'—';
+    $('bar13').style.width=percent(elapsed,LIMITS.total13)+'%';
+    $('bar15').style.width=percent(elapsed,LIMITS.total15)+'%';
+    $('reducedRestInfo').textContent=`Продлений 13→15 осталось: ${rest} из 3. Использовано: ${state.reducedUsed||0}.`;
+    $('reducedUsed').value=state.reducedUsed||0;
+    $('weekStartManual').value=fmtDateTimeLocal(state.weekStart);
+    $('lastWeeklyRestType').value=state.lastWeeklyRestType||'unknown';
+    updateMainAdvice();
+    updateHistory();
+    maybeWarn(elapsed);
+  }
+
+  function updateMainAdvice(){
+    const c=$('mainAdvice'); c.innerHTML='';
+    if(!state.shiftStart){
+      addAdvice(c,'info','Смена еще не открыта','Нажми «Открыть страну / начать смену» одновременно с тахографом. Дальше появятся A, B, C: начало, тайминг и расчет конца.');
+      return;
+    }
+    const elapsed=getElapsed();
+    const rest=remainingReduced();
+    if(elapsed < LIMITS.total13){
+      const left=LIMITS.total13-elapsed;
+      addAdvice(c,'good','Пока обычная смена','До 13 часов осталось '+fmtDuration(left)+'. Если закроешь страну до 13:00, нужен отдых 11 часов.');
+      if(left <= H) addAdvice(c,'warn','Пора думать о стоянке','До обычного края меньше часа. Общее время главнее руля: если оно закончится, остаток вождения уже не спасает.');
+    } else if(elapsed <= LIMITS.total15 && rest>0){
+      const left=LIMITS.total15-elapsed;
+      addAdvice(c,'warn','Пошла продленная смена','Ты перешел за 13 часов. При закрытии страны спишется одно продление 13→15, и нужен отдых не меньше 9 часов. До 15:00 осталось '+fmtDuration(left)+'.');
+      if(left <= 30*M) addAdvice(c,'bad','Край близко','До 15 часов меньше 30 минут. Надо заканчивать и вставать на отдых.');
+    } else {
+      addAdvice(c,'bad','Общее время исчерпано','По текущей логике нельзя продолжать смену. Нужно закрывать страну и разбираться с отдыхом/исключением вручную.');
+    }
+    const driveMs=parseHHMM((state.drive||{}).daily||'00:00');
+    if(driveMs>0){
+      const driveLeft = LIMITS.dailyDrive - driveMs;
+      const totalLeft = (rest>0?LIMITS.total15:LIMITS.total13)-elapsed;
+      if(totalLeft < Math.max(0,driveLeft)) addAdvice(c,'warn','Общее время главнее вождения','Даже если по рулю еще есть остаток, смена упрется в общий лимит раньше. Планируй стоянку по общему времени.');
+    }
+  }
+
+  function maybeWarn(elapsed){
+    if(!state.shiftActive || !state.shiftStart) return;
+    const points = [
+      {at:12*H, key:'12h', text:'Общее время дошло до 12 часов. Для паромной линии уже критично.'},
+      {at:12.5*H, key:'12_30', text:'До обычного края 13 часов осталось 30 минут.'},
+      {at:12.75*H, key:'12_45', text:'До 13 часов осталось 15 минут.'},
+      {at:13*H, key:'13h', text:'13 часов достигнуты. Дальше пойдет продленная смена, если она еще доступна.'},
+      {at:14.5*H, key:'14_30', text:'До абсолютного края 15 часов осталось 30 минут.'},
+      {at:14.75*H, key:'14_45', text:'До 15 часов осталось 15 минут.'},
+    ];
+    const p = points.findLast ? points.findLast(x=>elapsed>=x.at) : points.filter(x=>elapsed>=x.at).pop();
+    if(p && p.key!==lastWarnKey){ lastWarnKey=p.key; notifyUser('TachoGuide EU', p.text); }
+  }
+
+  function updateHistory(){
+    const c=$('historyList'); c.innerHTML='';
+    const hist=state.history||[];
+    if(!hist.length){ c.innerHTML='<div class="histItem muted">Пока нет завершенных смен.</div>'; return; }
+    hist.forEach(h=>{
+      const div=document.createElement('div'); div.className='histItem';
+      div.innerHTML=`<strong>${new Date(h.start).toLocaleDateString('ru-RU')} · ${fmtClock(h.start)}–${fmtClock(h.end)}</strong><br>Общее время: <span class="kbd">${fmtDuration(h.elapsed)}</span>. Статус: ${h.status}. Отдых: ${h.restNeed}. ${h.consumed?'Списано одно продление 13→15.':''}`;
+      c.appendChild(div);
+    });
+  }
+
+  function updateDriveAdvice(){
+    const c=$('driveAdvice'); c.innerHTML='';
+    const d=state.drive||DEFAULT.drive;
+    const cont=parseHHMM(d.continuous), br=parseHHMM(d.breakAfter), daily=parseHHMM(d.daily), week=parseHHMM(d.week), two=parseHHMM(d.twoWeek), work=parseHHMM(d.workNoBreak);
+    const tenUsed=Number(d.tenUsed||0);
+    const modes={drive:'Руль / движение',work:'Молотки / другая работа',available:'Квадрат / готовность',rest:'Кровать / отдых',ferry:'Кораблик / паром',out:'Out of scope'};
+    addAdvice(c,'info','Текущий режим: '+modes[d.mode], modeExplanation(d.mode));
+
+    if(br >= LIMITS.driveBreak){
+      addAdvice(c,'good','Пауза 45 минут набрана','После такой паузы можно начинать новый блок руля до 4:30, если дневные и общие лимиты позволяют.');
+    } else {
+      const leftBreak = LIMITS.driveBreak-br;
+      addAdvice(c, br>0?'warn':'info','Пауза еще не закрыла блок','До полной паузы 45 минут не хватает '+fmtDuration(leftBreak)+'. По надиктовке можно учитывать деление 15 + 30, но финальный сброс блока лучше делать после полного набора.');
+    }
+
+    if(cont < LIMITS.continuousDriving){
+      const left=LIMITS.continuousDriving-cont;
+      addAdvice(c, left<=30*M?'warn':'good','Непрерывное вождение','До 4:30 осталось '+fmtDuration(left)+'. Можно остановиться раньше, но следующий полноценный блок откроется только после правильной паузы.');
+    } else {
+      addAdvice(c,'bad','Блок 4:30 исчерпан','Нужна пауза 45 минут или корректная схема 15 + 30. Не продолжай сплошное движение без паузы.');
+    }
+
+    if(daily < LIMITS.dailyDrive){
+      const left=LIMITS.dailyDrive-daily;
+      addAdvice(c, left<=30*M?'warn':'good','Дневное вождение до 9 часов','До 9 часов осталось '+fmtDuration(left)+'. После 9 часов начнется зона продления до 10.');
+    } else if(daily < LIMITS.dailyDriveExtended && tenUsed < 2){
+      addAdvice(c,'warn','Используется продление вождения до 10 часов','Сегодня уже больше 9 часов руля. Это допустимо только как одно из двух продлений за календарную неделю и при условии правильных пауз. Осталось до 10:00: '+fmtDuration(LIMITS.dailyDriveExtended-daily)+'.');
+    } else if(daily < LIMITS.dailyDriveExtended && tenUsed >= 2){
+      addAdvice(c,'bad','Продления до 10 часов уже израсходованы','Если за календарную неделю уже было 2 продления, после 9 часов ехать нельзя.');
+    } else {
+      addAdvice(c,'bad','Дневное вождение 10 часов исчерпано','Дальше ехать нельзя по текущей логике. Ищи отдых/стоянку.');
+    }
+
+    if(week < LIMITS.weekDrive){
+      const left=LIMITS.weekDrive-week;
+      addAdvice(c,left<=3*H?'warn':'good','Недельное вождение','До 56 часов в неделю осталось '+fmtDuration(left)+'.');
+    } else addAdvice(c,'bad','Недельное вождение исчерпано','56 часов достигнуты или превышены. Нужен недельный отдых/проверка периода.');
+
+    if(two < LIMITS.twoWeekDrive){
+      const left=LIMITS.twoWeekDrive-two;
+      addAdvice(c,left<=5*H?'warn':'good','Вождение за две недели','До 90 часов за две недели осталось '+fmtDuration(left)+'. Если одна неделя была 56, вторая автоматически ограничивается остатком.');
+    } else addAdvice(c,'bad','Двухнедельный лимит исчерпан','90 часов за две недели достигнуты или превышены. Нужно остановиться и сверить период.');
+
+    if(work < LIMITS.workNoBreak) addAdvice(c, LIMITS.workNoBreak-work<=30*M?'warn':'info','Работа без перерыва','До 6 часов работы без перерыва осталось '+fmtDuration(LIMITS.workNoBreak-work)+'.');
+    else addAdvice(c,'warn','Работа без перерыва 6 часов','Нужен перерыв по рабочему времени.');
+  }
+  function modeExplanation(mode){
+    switch(mode){
+      case 'drive': return 'Машина едет, тахограф считает руль. Следи за блоком 4:30, дневным 9/10 и общим временем смены.';
+      case 'work': return 'Это работа, но не руль. Общее время смены продолжает тикать и может закончиться раньше, чем лимит вождения.';
+      case 'available': return 'Ожидание/готовность. Даже если не работаешь активно, открытая смена продолжает идти.';
+      case 'rest': return 'Пауза/отдых. Внутри открытой страны общий таймер не останавливается.';
+      case 'ferry': return 'Спецрежим для парома/поезда. Для него есть отдельная вкладка с линией, заездом, корабликом и достоем.';
+      case 'out': return 'Особый режим вне стандартного учета. Его лучше дополнительно пояснить в будущей версии отдельным сценарием.';
+      default: return '';
+    }
+  }
+
+  function ferryMs(){
+    const f=state.ferry||DEFAULT.ferry;
+    let move=f.extraMoveMs||0;
+    let rest=f.extraRestMs||0;
+    const n=now();
+    if(f.phase==='line' && f.lineStart) rest += n-f.lineStart;
+    if(f.phase==='load' && f.loadStart) move += n-f.loadStart;
+    if(f.phase==='ship' && f.shipStart) rest += n-f.shipStart;
+    if(f.phase==='unload' && f.unloadStart) move += n-f.unloadStart;
+    if(f.phase==='park' && f.parkStart) rest += n-f.parkStart;
+    return {move,rest};
+  }
+  function ferryNext(){
+    state.ferry=state.ferry||structuredClone(DEFAULT.ferry);
+    const f=state.ferry; const n=now();
+    if(f.phase==='none'){
+      const elapsed=getElapsed();
+      if(state.shiftActive && elapsed>=LIMITS.lineMax){
+        alert('По надиктованному правилу в линию нельзя: общего времени уже 12 часов или больше.'); return;
+      }
+      if(state.shiftActive) closeShift();
+      f.phase='line'; f.lineStart=n; f.extraMoveMs=0; f.extraRestMs=0; return;
+    }
+    if(f.phase==='line'){
+      if(f.lineStart){ f.extraRestMs += n-f.lineStart; f.lineStart=null; }
+      f.phase='load'; f.loadStart=n; return;
+    }
+    if(f.phase==='load'){
+      if(f.loadStart){ f.extraMoveMs += n-f.loadStart; f.loadStart=null; f.loadEnd=n; }
+      f.phase='ship'; f.shipStart=n; return;
+    }
+    if(f.phase==='ship'){
+      if(f.shipStart){ f.extraRestMs += n-f.shipStart; f.shipStart=null; f.shipEnd=n; }
+      f.phase='unload'; f.unloadStart=n; return;
+    }
+    if(f.phase==='unload'){
+      if(f.unloadStart){ f.extraMoveMs += n-f.unloadStart; f.unloadStart=null; f.unloadEnd=n; }
+      f.phase='park'; f.parkStart=n; return;
+    }
+    if(f.phase==='park'){
+      if(f.parkStart){ f.extraRestMs += n-f.parkStart; f.parkStart=null; }
+      f.phase='done'; f.doneAt=n; return;
+    }
+    if(f.phase==='done'){
+      alert('Паромный сценарий уже завершен. Можно сбросить и начать новый.');
+    }
+  }
+  function updateFerry(){
+    const f=state.ferry||DEFAULT.ferry;
+    const ms=ferryMs();
+    const phaseName={none:'не начата',line:'линия',load:'заезд',ship:'кораблик',unload:'съезд',park:'достой',done:'проверка'};
+    $('ferryPhaseText').textContent=phaseName[f.phase]||'не начата';
+    $('ferryMoveTime').textContent=fmtDuration(ms.move, f.phase==='load'||f.phase==='unload');
+    $('ferryRestTime').textContent=fmtDuration(ms.rest, f.phase==='line'||f.phase==='ship'||f.phase==='park');
+    $('ferryNeedRest').textContent=ms.rest>=LIMITS.ferryRest?'готово':fmtDuration(LIMITS.ferryRest-ms.rest);
+    $('ferryNextBtn').textContent=ferryButtonText(f.phase);
+    const hints={none:'Сначала встань в линию.',line:'Страна закрыта. Не шевели машину до начала заезда.',load:'Идет лимит движения. Заезд + съезд суммарно не больше 1 часа.',ship:'На борту должен быть включен кораблик. Это часть отдыха.',unload:'Едешь с парома к ближайшей парковке. Лимит 1 час суммарно продолжает считаться.',park:'Достой на парковке до 11 часов общего отдыха.',done:'Проверь: движение ≤ 1 ч и отдых ≥ 11 ч.'};
+    $('ferryHint').textContent=hints[f.phase]||'';
+    document.querySelectorAll('.step').forEach(el=>{
+      const order=['line','load','ship','unload','park','done'];
+      const i=order.indexOf(el.dataset.step), p=order.indexOf(f.phase);
+      el.classList.toggle('active', el.dataset.step===f.phase);
+      el.classList.toggle('done', p>=0 && i<p);
+    });
+    const c=$('ferryAdvice'); c.innerHTML='';
+    if(f.phase==='none'){
+      const elapsed=getElapsed();
+      if(state.shiftActive && elapsed>=LIMITS.lineMax) addAdvice(c,'bad','В линию уже нельзя','Общее время 12 часов или больше. По надиктовке в линию надо становиться раньше 12 часов.');
+      else addAdvice(c,'info','Готов к парому','Когда встал в линию, нажми первый шаг. Программа закроет текущую смену, если она открыта, и начнет считать отдых в линии.');
+    } else {
+      if(ms.move > LIMITS.ferryMove) addAdvice(c,'bad','Сорван лимит движения','Заезд + съезд превысили 1 час. Паромная пауза может не зачесться. Нужен отдельный сценарий «что делать при срыве», его добавим следующим блоком.');
+      else addAdvice(c, ms.move>45*M?'warn':'good','Движение между кусками отдыха','Использовано '+fmtDuration(ms.move)+' из 1 часа на заезд и съезд.');
+      if(ms.rest >= LIMITS.ferryRest) addAdvice(c,'good','Отдых 11 часов набран','По текущей логике паромная пауза набрана, если движение не превысило 1 час.');
+      else addAdvice(c,'warn','Отдых еще не набран','Нужно достоять еще '+fmtDuration(LIMITS.ferryRest-ms.rest)+' до 11 часов.');
+      if(f.phase==='line') addAdvice(c,'warn','Важно','После закрытия страны в линии нельзя шевелить машину. Как только машина двинулась — запускай следующий шаг «начал заезд».');
+    }
+  }
+  function ferryButtonText(phase){
+    switch(phase){
+      case 'none': return '1. Встал в линию / закрыть страну';
+      case 'line': return '2. Начал заезд на паром';
+      case 'load': return '3. На борту / включил кораблик';
+      case 'ship': return '4. Паром прибыл / начал съезд';
+      case 'unload': return '5. Встал на парковку / начать достой';
+      case 'park': return '6. Завершить паромную паузу';
+      case 'done': return 'Паром завершен';
+      default: return 'Паром: следующий шаг';
+    }
+  }
+
+  function updateAll(){
+    $('phoneTime').textContent=new Date().toLocaleString('ru-RU',{weekday:'short',hour:'2-digit',minute:'2-digit'});
+    writeDriveForm();
+    updateMain();
+    updateDriveAdvice();
+    updateFerry();
+  }
+
+  if(!state.weekStart) state.weekStart=now();
+  writeDriveForm();
+  updateAll();
+  setInterval(updateAll,1000);
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  }
+})();
+</script>
+</body>
+</html>
